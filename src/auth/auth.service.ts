@@ -1,7 +1,7 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { SmesService } from '../smes/smes.service';
-import * as bcrypt from 'bcrypt';
+import * as bcrypt from 'bcryptjs';
 
 @Injectable()
 export class AuthService {
@@ -11,11 +11,21 @@ export class AuthService {
     ) { }
 
     async validateSme(email: string, pass: string): Promise<any> {
-        const sme = await this.smesService.findByEmail(email);
-        if (sme && (await bcrypt.compare(pass, sme.passwordHash))) {
-            const { passwordHash, ...result } = sme;
-            return result;
+        if (!email || !pass) {
+            return null;
         }
+
+        const sme = await this.smesService.findByEmail(email);
+
+        if (sme) {
+            const isValid = await bcrypt.compare(pass, sme.passwordHash);
+
+            if (isValid) {
+                const { passwordHash, ...result } = sme;
+                return result;
+            }
+        }
+
         return null;
     }
 
